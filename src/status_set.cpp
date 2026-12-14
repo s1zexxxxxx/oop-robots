@@ -2,58 +2,101 @@
 #include "robot.hpp"
 
 
-void StatusSet::add_slow()
+StatusSet::StatusSet(const StatusSet& other) 
 {
-    slow_turns_ += 1;
+    StatusSet copy;
+    for (const Status* effect : other.effects_)
+        copy.add(*effect); 
+    effects_.swap(copy.effects_);
 }
 
-void StatusSet::add_overload()
+StatusSet& StatusSet::operator=(const StatusSet& other)
 {
-    overloaded_ = true;
+    StatusSet copy(other);
+    effects_.swap(copy.effects_);
+    return *this;
 }
 
-void StatusSet::add_burning(int turns)
+void StatusSet::add(const Status& effect)
 {
-    if(turns > 0)
-        burning_turns_ += turns;
+    for (Status* existing : effects_) {
+        if (existing->merge_with(effect))
+            return;
+    }
+    effects_.reserve(effects_.size() + 1);
+    effects_.push_back(effect.clone());
 }
 
-void StatusSet::add_shield(int amount)
+StatusSet::~StatusSet()
 {
-    if(amount > 0)
-        shield_ += amount;
+    for (Status* effect : effects_)
+        delete effect;
+}
+
+
+void StatusSet::remove_expired()
+{
+    auto it = effects_.begin();
+    while (it != effects_.end()) {
+        if ((*it)->is_expired()) {
+            delete *it;
+            it = effects_.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 bool StatusSet::can_move() const
 {
-    return slow_turns_ == 0;
+    for (const Status* effect : effects_) {
+        if (!effect->can_move())
+            return false;
+    }
+    return true;
 }
-
 
 bool StatusSet::allow_ability_use()
 {
-    if(overloaded_){
-        overloaded_ = false;
-        return false;
-    } else 
-        return true;
+    bool allowed = true;
+    for (Status* effect : effects_) {
+        if (!effect->allow_ability_use())
+            allowed = false;
+    }
+    remove_expired();
+    return allowed;
 }
 
 int StatusSet::absorb_damage(int amount)
 {
-    if(amount <= 0)
+    if (amount <= 0)
         return 0;
-    int absorbed_damage = shield_ > amount ? amount : shield_;
-    shield_ -= absorbed_damage;
-    return amount - absorbed_damage;
+
+    for (Status* effect : effects_)
+        amount = effect->absorb_damage(amount);
+
+    remove_expired();
+    return amount;
 }
 
 void StatusSet::on_turn_end(Robot& robot)
 {
-    if(slow_turns_ > 0)
-        slow_turns_ -= 1;
-    if(burning_turns_ > 0){
-        robot.take_damage(kBurnDamagePerTurn);
-        burning_turns_ -= 1;
-    }
+    int damage = 0;
+    for (Status* effect : effects_)
+        damage += effect->on_turn_end();
+
+    remove_expired();
+    if (damage > 0)
+        robot.take_damage(damage);
+}
+
+std::vector<StatusState> StatusSet::get_state() const
+{
+    std::vector<StatusState> result;
+    result.reserve(effects_.size());
+
+    for (const Status* effect: effects_)
+        result.push_back(effect->get_state());
+
+    return result;
 }

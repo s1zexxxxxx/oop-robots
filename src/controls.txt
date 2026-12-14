@@ -1,0 +1,17 @@
+menu StartFixed 1
+menu StartRandom 2
+menu StartEndless 3
+menu Quit q
+game MoveUp w
+game MoveDown s
+game MoveLeft a
+game MoveRight d
+game EndTurn e
+game Heal 1
+game Teleport 2
+game RangedAttack 3
+game AreaAttack 4
+game Quit q
+game Save v
+menu Load l
+game Load l

@@ -1,10 +1,10 @@
-#include "game.hpp"
+#include "application.hpp"
 
 
 int main()
 {
-   Game game;
-   game.run();
+   Application app;
+   app.run();
     
     return 0;
 }

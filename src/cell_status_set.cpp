@@ -1,58 +1,74 @@
 #include <random>
+#include <typeinfo>
 #include "cell_status_set.hpp"
 
 
 
-CellStatusSet::CellStatusSet() : burning_(KBurningTurns), shield_(kShieldAmount)
-{ }
-
-
-const Status* CellStatusSet::get_effect(StatusType type) const
-{
-    switch(type){
-        case StatusType::Burning:
-            return &burning_;
-        case StatusType::Overload:
-            return &overload_;
-        case StatusType::Shield:
-            return &shield_;
-        case StatusType::Slow:
-            return &slow_;
-        default:
-            return nullptr;
-    }
-}
-
 std::size_t CellStatusSet::size() const
 {
-    return types_.size();
+    return effects_.size();
 }
 
-bool CellStatusSet::add(StatusType type)
+CellStatusSet::~CellStatusSet()
 {
-    if(!get_effect(type))
+    for (Status* effect : effects_)
+        delete effect;
+}
+
+CellStatusSet::CellStatusSet(const CellStatusSet& other)
+{
+    CellStatusSet copy;
+    for (const Status* effect : other.effects_)
+        copy.add(*effect);
+
+    effects_.swap(copy.effects_);
+}
+
+CellStatusSet& CellStatusSet::operator=(const CellStatusSet& other)
+{
+    CellStatusSet copy(other);
+    effects_.swap(copy.effects_);
+    return *this;
+}
+
+bool CellStatusSet::add(const Status& effect)
+{
+    if (effects_.size() >= kMaxStatusCount)
         return false;
-    if(size() >= kMaxStatusCount)
-        return false;
-    for(StatusType& _type : types_){
-        if(_type == type)
+
+    for (const Status* existing : effects_) {
+        if (typeid(*existing) == typeid(effect))
             return false;
     }
-    types_.push_back(type);
+
+    effects_.reserve(effects_.size() + 1);
+    effects_.push_back(effect.clone());
     return true;
 }
 
 void CellStatusSet::apply_to(Robot& target)
 {
-    if(size() == 0)
+    if (effects_.empty())
         return;
-    for(StatusType& type : types_){
-        const Status* effects = get_effect(type);
-        effects->apply(target);
-    }
+
+    for (const Status* effect : effects_)
+        effect->apply(target);
 
     std::random_device generator;
-    std::uniform_int_distribution<int> choice(0,size() - 1);
-    int index = choice(generator);
-    types_.erase(types_.begin() + index);
+    std::uniform_int_distribution<std::size_t> choice(0, effects_.size() - 1);
+    const auto index = choice(generator);
+
+    delete effects_[index];
+    effects_.erase(effects_.begin() + index);
+}
+
+std::vector<StatusState> CellStatusSet::get_state() const
+{
+    std::vector<StatusState> result;
+    result.reserve(effects_.size());
+
+    for (const Status* effect: effects_)
+        result.push_back(effect->get_state());
+
+    return result;
 }

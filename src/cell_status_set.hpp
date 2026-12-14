@@ -2,31 +2,26 @@
 #define CELL_STATUS_SET_HPP
 #include <vector>
 #include <cstddef>
-#include "slow_status.hpp"
-#include "overload_status.hpp"
-#include "burning_status.hpp"
-#include "shield_status.hpp"
-#include "status_type.hpp"
+#include "status.hpp"
 
 
 
 class CellStatusSet{
-    SlowStatus slow_;
-    OverloadStatus overload_;
-    BurningStatus burning_;
-    ShieldStatus shield_;
-    std::vector<StatusType> types_;
-
+    std::vector<Status*> effects_;
     static constexpr int kMaxStatusCount = 2;
-    static constexpr int KBurningTurns = 3;
-    static constexpr int kShieldAmount = 20;
 
-    const Status* get_effect(StatusType type) const;
+   
 public:
-    CellStatusSet();
+    CellStatusSet() = default;
+    ~CellStatusSet();
+    CellStatusSet(const CellStatusSet& other);
+    CellStatusSet& operator=(const CellStatusSet& other);
+
     std::size_t size() const;
-    bool add(StatusType type);
+    bool add(const Status& effect);
     void apply_to(Robot& target);
+
+    std::vector<StatusState> get_state() const;
 };
 
 #endif

@@ -9,6 +9,10 @@ class ShieldStatus : public Status{
 public:
     ShieldStatus(int amount);
     void apply(Robot& target) const override;
+    Status* clone() const override;
+    int absorb_damage(int damage) override;
+    bool is_expired() const override;
+    StatusState get_state() const override;
 };
 
 #endif

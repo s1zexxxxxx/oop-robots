@@ -25,7 +25,7 @@ bool EnemyController::try_use_ability(Robot& enemy, const Robot& player)
     for(int row = 0; row < field_.get_height(); row++){
        for(int column = 0; column < field_.get_width(); column++){
             Position candidate {column, row};
-            if(!ability_teleport_enemy->can_apply(enemy, field_, robot_manager_, candidate))
+            if(!ability_teleport_enemy->can_apply(enemy, candidate))
                 continue;
             int distance = candidate.distance_to(player_position);
             if(distance < best_distance){

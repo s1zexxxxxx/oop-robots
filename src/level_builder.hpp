@@ -3,6 +3,8 @@
 #include "game_field.hpp"
 #include "robot_manager.hpp"
 
+class AbilitySystem;
+
 class LevelBuilder{
     static constexpr int kPlayerMaxHealth = 100;
     static constexpr int kPlayerAttack = 20;
@@ -17,10 +19,17 @@ class LevelBuilder{
     static constexpr int kNoStatusThreshold = 70;
     static constexpr int kOneStatusThreshold = 95;
 
-    void add_enemy(RobotManager& robot_manager, int x, int y) const;
-    void add_cell_statuses(GameField& field, const RobotManager& robot_manager) const;
+    static constexpr int kBurningTurns = 3;
+    static constexpr int kShieldAmount = 20;
+
+protected:
+    void add_enemy(RobotManager& robot_manager, int x, int y, AbilitySystem& abilities, int rank = 1) const;
+    void add_cell_statuses(GameField& field, const RobotManager& robot_manager, int no_status_threshold = kNoStatusThreshold) const;
 public:
-    void build(GameField& field, RobotManager& robot_manager) const;
+    void build(GameField& field, RobotManager& robot_manager, AbilitySystem& abilities, int level) const;
+    bool has_next(int current_level) const;
+    const char* mode_name() const;
+    int level_limit() const;
 };
 
 #endif

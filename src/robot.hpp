@@ -5,6 +5,9 @@
 #include "position.hpp"
 #include "ability_set.hpp"
 #include "status_set.hpp"
+#include "robot_state.hpp"
+
+class AbilitySystem;
 
 class Robot {
     int health_; 
@@ -40,7 +43,8 @@ class Robot {
 
 public:
     Robot(int max_health, int attack, int max_energy, int speed, Team team, int x, int y);
-    
+    explicit Robot(const RobotState& state);
+
     Team get_team() const;
     int get_max_health() const;
     int get_attack() const;
@@ -59,7 +63,7 @@ public:
     const StatusSet& get_statuses() const;
     int get_pending_ability_choices() const;
 
-    bool apply_ability_choice(AbilityType type);
+    bool apply_ability_choice(AbilityType type, AbilitySystem& system);
     void take_damage(int amount);
     void heal(int amount);
     bool is_alive() const;
@@ -76,6 +80,9 @@ public:
 
     AbilitySet& get_abilities();
     const AbilitySet& get_abilities() const;
+
+    void prepare_for_next_level(Position start);
+    RobotState get_state() const;
 };
 
 #endif
