@@ -2,46 +2,54 @@
 #include "ability_set.hpp"
 
 
-AbilitySet::AbilitySet() : heal_(kInitialHealingAmount, kHealingEnergyCost), teleport_(kTeleportEnergyCost),
-    area_attack_(kAreaAttackEnergyCost, kAreaAttackDamage), ranged_attack_(kRangedAttackEnergyCost, kRangedAttackDamage)
-    { }
-
-
-bool AbilitySet::has(AbilityType type) const
+AbilitySet::AbilitySet(const AbilitySet& other) 
 {
-    std::size_t index = static_cast<std::size_t>(type);
-    if(index >= unlocked_.size())
-        return false;
-    return unlocked_[index];
+    AbilitySet copy;
+    copy.abilities_.reserve(other.abilities_.size());
+    for (const Ability* ability : other.abilities_)
+        copy.abilities_.push_back(ability->clone());
+    abilities_.swap(copy.abilities_);
 }
 
-bool AbilitySet::unlock(AbilityType type)
+AbilitySet& AbilitySet::operator=(const AbilitySet& other)
 {
-    std::size_t index = static_cast<std::size_t>(type);
-    if(index >= unlocked_.size())
+    AbilitySet copy(other);
+    abilities_.swap(copy.abilities_);
+    return *this;
+}
+
+AbilitySet::~AbilitySet()
+{
+    for (Ability* effect : abilities_)
+        delete effect;
+}
+
+bool AbilitySet::add(const Ability& ability)
+{
+    if (get(ability.get_type()))
         return false;
-    if(unlocked_[index] == true)
-        return false;
-    unlocked_[index] = true;
+
+    abilities_.reserve(abilities_.size() + 1);
+    abilities_.push_back(ability.clone());
     return true;
 }
 
 Ability* AbilitySet::get(AbilityType type)
 {
-    if(!has(type))
-        return nullptr;
-    
-    switch (type)
-    {
-    case AbilityType::Heal:
-        return &heal_;
-    case AbilityType::Teleport:
-        return &teleport_;
-    case AbilityType::RangedAttack:
-        return &ranged_attack_;
-    case AbilityType::AreaAttack:
-        return &area_attack_;
-    default:
-        return nullptr;
+    for (Ability* ability : abilities_) {
+        if (ability->get_type() == type)
+            return ability;
     }
+    return nullptr;
+}
+
+std::vector<AbilityState> AbilitySet::get_state() const
+{
+    std::vector<AbilityState> result;
+    result.reserve(abilities_.size());
+
+    for (const Ability* ability : abilities_)
+        result.push_back(ability->get_state());
+
+    return result;
 }

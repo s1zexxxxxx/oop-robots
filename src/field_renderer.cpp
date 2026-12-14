@@ -1,23 +1,61 @@
 #include <iostream>
+#include <fstream>
+#include <set>
 #include "field_renderer.hpp"
 
 
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+ConfigurableRenderer::ConfigurableRenderer(const std::string& mode)
+{
+    std::ifstream input("symbols.txt");
+    std::string name;
+    while (input >> name) {
+        std::string symbols;
+        std::array<int, 5> colors{};
+        if (!(input >> symbols) || symbols.size() != colors.size() ||
+            std::set<char>(symbols.begin(), symbols.end()).size() != symbols.size())
+            return;
+
+        for (int& color : colors) {
+            if (!(input >> color) || color < 30 || color > 37)
+                return;
+        }
+        if (name != mode)
+            continue;
+
+        symbols_ = symbols;
+#ifdef _WIN32
+        HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+        DWORD flags = 0;
+        if (GetConsoleMode(output, &flags) && !SetConsoleMode(output, flags | 0x0004))
+            return;
+#endif
+        colors_ = colors;
+        return;
+    }
+}
 char FieldRenderer::cell_symbol(const Cell& cell) const
 {
     if(cell.get_type() == CellType::Normal)
-        return '.';
+        return symbols_[0];
     else if(cell.get_type() == CellType::Rough)
-        return '~';
+        return symbols_[1];
     else 
-        return '#';
+        return symbols_[2];
 }
 
 char FieldRenderer::robot_symbol(const Robot& robot) const
 {
     if(robot.get_team() == Team::Enemy)
-        return 'E';
+        return symbols_[3];
     else 
-        return 'P';
+        return symbols_[4];
 }
 
 void FieldRenderer::render(const GameField& field, const RobotManager& robot_manager) const
@@ -43,7 +81,12 @@ void FieldRenderer::render(const GameField& field, const RobotManager& robot_man
 
     for(int y = 0; y < height; y++){
         for(int x = 0; x < width; x++){
-           std::cout << picture[y][x] << ' ';
+            const char symbol = picture[y][x];
+            const int color = colors_[symbols_.find(symbol)];
+            if (color)
+                std::cout << "\033[" << color << 'm' << symbol << "\033[0m ";
+            else
+                std::cout << symbol << ' ';
         }
         std::cout << std::endl;
     }

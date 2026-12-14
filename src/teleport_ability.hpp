@@ -5,19 +5,22 @@
 
 class TeleportAbility : public Ability{
     int energy_cost_;
+    GameField& field_;
+    const RobotManager& robots_;
 
     static constexpr int kTeleportRadius = 5;
     static constexpr int kEnergyCostReductionPerUpgrade = 2;
     static constexpr int kMinEnergyCost = 1;
 
 public:
-    TeleportAbility(int energy_cost);
+    TeleportAbility(int energy_cost, GameField& field, const RobotManager& robots);
     int get_energy_cost() const override;
     void upgrade() override;
-    bool can_apply(const Robot& user, const GameField& field, const RobotManager& robots, Position target) const override;
-    void apply(Robot& user, GameField& field, RobotManager& robots, Position target) override;
-
-
+    bool can_apply(const Robot& user, Position target) const override;
+    void apply(Robot& user, Position target) override;
+    AbilityType get_type() const override;
+    Ability* clone() const override;
+    AbilityState get_state() const override;
 };
 
 

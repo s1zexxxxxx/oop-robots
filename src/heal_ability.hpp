@@ -13,8 +13,11 @@ public:
 
     int get_energy_cost() const override;
     void upgrade() override;
-    bool can_apply(const Robot& user, const GameField& field, const RobotManager& robots, Position target) const override;
-    void apply(Robot& user, GameField& field, RobotManager& robots, Position target) override;
+    bool can_apply(const Robot& user, Position target) const override;
+    void apply(Robot& user, Position target) override;
+    AbilityType get_type() const override;
+    Ability* clone() const override;
+    AbilityState get_state() const override;
 };
 
 

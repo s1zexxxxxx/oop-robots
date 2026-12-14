@@ -1,25 +1,29 @@
 #ifndef STATUS_SET_HPP
 #define STATUS_SET_HPP
 
+#include <vector>
+#include "status.hpp"
 class Robot;
 
 class StatusSet{
-    int slow_turns_ = 0;
-    bool overloaded_ = false;
-    int burning_turns_ = 0;
-    int shield_ = 0;
-
+    std::vector<Status*> effects_;
     static constexpr int kBurnDamagePerTurn = 5;
+
+    void remove_expired();
 public:
-    void add_slow();
-    void add_overload();
-    void add_burning(int turns);
-    void add_shield(int amount);
+    StatusSet() = default;
+    ~StatusSet();
+    StatusSet(const StatusSet& other);
+    StatusSet& operator=(const StatusSet& other);
+
+    void add(const Status& effect);
     bool can_move() const;
 
     bool allow_ability_use();
     int absorb_damage(int amount);
     void on_turn_end(Robot& robot);
+
+    std::vector<StatusState> get_state() const;
 };
 
 

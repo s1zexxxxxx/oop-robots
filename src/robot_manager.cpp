@@ -42,6 +42,15 @@ Robot* RobotManager::get_player()
     return nullptr;
 }
 
+const Robot* RobotManager::get_player() const
+{
+    for(const Robot& robot: robots_){
+        if(robot.get_team() == Team::Player)
+            return &robot;
+    }
+    return nullptr;
+}
+
 int RobotManager::count_enemies() const
 {
     int count = 0;

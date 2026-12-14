@@ -5,7 +5,9 @@
 #include "robot_manager.hpp"
 
 
-TeleportAbility::TeleportAbility(int energy_cost) : energy_cost_(energy_cost)
+TeleportAbility::TeleportAbility(int energy_cost, GameField& field,
+                                 const RobotManager& robots)
+    : energy_cost_(energy_cost), field_(field), robots_(robots)
 { 
     if(energy_cost_ <= 0)
         throw std::invalid_argument("energy_cost must be positive");
@@ -23,17 +25,17 @@ void TeleportAbility::upgrade()
         energy_cost_ = kMinEnergyCost;
 }
 
-bool TeleportAbility::can_apply(const Robot& user, const GameField& field, const RobotManager& robots, Position target) const
+bool TeleportAbility::can_apply(const Robot& user, Position target) const
 {
     if(!user.get_statuses().can_move())
         return false;
-    if(!user.is_alive() || !field.is_inside(target.x, target.y))
+    if(!user.is_alive() || !field_.is_inside(target.x, target.y))
         return false;
-    const Cell& cell = field.get_cell(target.x, target.y);
+    const Cell& cell = field_.get_cell(target.x, target.y);
 
     if(!cell.is_passable())
         return false;
-    if(robots.find_robot_at(target.x, target.y) != nullptr)
+    if(robots_.find_robot_at(target.x, target.y) != nullptr)
         return false;
 
     Position current{user.get_x(), user.get_y()};
@@ -43,8 +45,23 @@ bool TeleportAbility::can_apply(const Robot& user, const GameField& field, const
     return true;
 }
 
-void TeleportAbility::apply(Robot& user, GameField& field, RobotManager&, Position target)
+void TeleportAbility::apply(Robot& user, Position target)
 {
     user.move_to(target.x, target.y);
-    field.on_robot_enter(user);
+    field_.on_robot_enter(user);
+}
+
+AbilityType TeleportAbility::get_type() const
+{
+    return AbilityType::Teleport;
+}
+
+Ability* TeleportAbility::clone() const
+{
+    return new TeleportAbility(*this);
+}
+
+AbilityState TeleportAbility::get_state() const
+{
+    return {get_type(), energy_cost_, 0, kTeleportRadius};
 }

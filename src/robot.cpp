@@ -1,3 +1,4 @@
+#include "ability_system.hpp"
 #include <stdexcept>
 #include "robot.hpp"
 
@@ -14,6 +15,18 @@ Robot::Robot(int max_health, int attack, int max_energy, int speed, Team team, i
         throw std::invalid_argument("max_energy must be positive");
     if(speed_ <= 0)
         throw std::invalid_argument("speed must be positive");
+}
+
+Robot::Robot(const RobotState& s)
+    : Robot(s.max_health, s.attack, s.max_energy, s.speed, s.team, s.position.x, s.position.y)
+{
+    health_ = s.health;
+    energy_ = s.energy;
+    movement_points_ = s.movement_points;
+    experience_ = s.experience;
+    experience_to_level_up_ = s.experience_to_level_up;
+    rank_ = s.rank;
+    pending_ability_choices_ = s.pending_ability_choices;
 }
 
 int Robot::get_attack() const
@@ -96,13 +109,13 @@ const StatusSet& Robot::get_statuses() const
     return statuses_;
 }
 
-bool Robot::apply_ability_choice(AbilityType type)
+bool Robot::apply_ability_choice(AbilityType type, AbilitySystem& system)
 {
     if(!pending_ability_choices_)
         return false;
     Ability* ability = abilities_.get(type);
     if(!ability){
-        if(!abilities_.unlock(type))
+        if(!system.unlock(*this, type))
             return false;
     } else
         ability->upgrade();
@@ -234,4 +247,33 @@ AbilitySet& Robot::get_abilities()
 const AbilitySet& Robot::get_abilities() const
 {
     return abilities_;
+}
+
+void Robot::prepare_for_next_level(Position start)
+{
+    move_to(start.x, start.y);
+    statuses_ = StatusSet{};
+    energy_ = max_energy_;
+    reset_movement_points();
+}
+
+RobotState Robot::get_state() const
+{
+    RobotState state;
+    state.position = position_;
+    state.team = team_;
+    state.health = health_;
+    state.max_health = max_health_;
+    state.energy = energy_;
+    state.max_energy = max_energy_;
+    state.attack = attack_;
+    state.speed = speed_;
+    state.movement_points = movement_points_;
+    state.experience = experience_;
+    state.experience_to_level_up = experience_to_level_up_;
+    state.rank = rank_;
+    state.pending_ability_choices = pending_ability_choices_;
+    state.abilities = abilities_.get_state();
+    state.statuses  = statuses_.get_state();
+    return state;
 }

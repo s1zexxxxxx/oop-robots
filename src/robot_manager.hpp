@@ -13,6 +13,7 @@ public:
     Robot* find_robot_at(int x, int y);
     const Robot* find_robot_at(int x, int y) const;
     Robot* get_player();
+    const Robot* get_player() const;
     int count_enemies() const;
     void remove_dead();
     const std::vector<Robot>& get_robots() const;
